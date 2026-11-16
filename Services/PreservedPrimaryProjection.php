@@ -61,12 +61,13 @@ class PreservedPrimaryProjection
                     $seen[$slot['key']] = ($seen[$slot['key']] ?? 0) + 1;
                 }
             }
+            $validated = $repository->validatedMany((int) $epg->id, $programmes[$raw->channel_id] ?? [], $settings);
             foreach ($programmes[$raw->channel_id] ?? [] as $programme) {
                 $slot = PreservedPrimaryRepository::slot((int) $epg->id, $programme);
                 if ($slot === null || $seen[$slot['key']] !== 1) {
                     continue;
                 }
-                $primary = $repository->validated((int) $epg->id, $programme, $settings);
+                $primary = $validated[$slot['key']] ?? null;
                 if ($primary === null) {
                     continue;
                 }

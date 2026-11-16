@@ -111,6 +111,35 @@ class PreservedPrimaryRepository
             ? $url : null;
     }
 
+    /** @return array<string, string> Validated URLs keyed by source-scoped programme key. */
+    public function validatedMany(int $epgId, array $programmes, array $settings): array
+    {
+        if (! $this->supported() || self::overwritten($settings)) {
+            return [];
+        }
+        $candidates = [];
+        foreach ($programmes as $programme) {
+            $slot = self::slot($epgId, $programme);
+            if ($slot !== null && $slot['stop'] > time() && self::validUrl($programme['icon'] ?? null)) {
+                $candidates[$slot['key']] = $programme;
+            }
+        }
+        $validated = [];
+        // Bound SQL parameters and read only this call's canonical source slots, never the entire ledger.
+        foreach (array_chunk(array_keys($candidates), 500) as $keys) {
+            $rows = DB::table(self::TABLE)->where('epg_id', $epgId)->whereIn('programme_key', $keys)
+                ->get(['programme_key', 'url', 'identity_hash']);
+            foreach ($rows as $row) {
+                $current = $candidates[$row->programme_key];
+                if ($row->url === $current['icon'] && $row->identity_hash === PreservedPrimaryKey::identity($current)) {
+                    $validated[$row->programme_key] = $row->url;
+                }
+            }
+        }
+
+        return $validated;
+    }
+
     public function cleanup(): int
     {
         return $this->supported() ? DB::table(self::TABLE)->where('stop_timestamp', '<=', time())->delete() : 0;
