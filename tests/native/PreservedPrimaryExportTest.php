@@ -77,6 +77,8 @@ it('enforces the declared endpoint disabled and current overwrite or stale prote
     primaryApi($f, array_replace($payload, ['format' => 'csv']))->assertStatus(422);
     primaryApi($f, array_replace($payload, ['cursor' => 'bad']))->assertStatus(422);
     primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 1);
+    // The Emby client always sends the cursor key.
+    primaryApi($f, $payload + ['cursor' => null])->assertOk()->assertJsonPath('data.total', 1);
     $f['plugin']->update(['settings' => ['overwrite_existing' => true]]);
     primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 0);
     $f['plugin']->update(['settings' => []]);
