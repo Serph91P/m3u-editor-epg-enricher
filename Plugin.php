@@ -10,10 +10,12 @@ use App\Models\Channel;
 use App\Models\Epg;
 use App\Models\EpgChannel;
 use App\Models\Playlist;
+use App\Plugins\Contracts\ApiEndpointPluginInterface;
 use App\Plugins\Contracts\EpgProcessorPluginInterface;
 use App\Plugins\Contracts\HookablePluginInterface;
 use App\Plugins\Contracts\PluginSelectOptionsProviderInterface;
 use App\Plugins\Support\PluginActionResult;
+use App\Plugins\Support\PluginApiRequestContext;
 use App\Plugins\Support\PluginExecutionContext;
 use App\Plugins\Support\PluginSelectOptionsContext;
 use App\Services\EpgCacheEnrichmentService;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use ReflectionProperty;
 
-class Plugin implements EpgProcessorPluginInterface, HookablePluginInterface, PluginSelectOptionsProviderInterface
+class Plugin implements ApiEndpointPluginInterface, EpgProcessorPluginInterface, HookablePluginInterface, PluginSelectOptionsProviderInterface
 {
     public function __construct()
     {
@@ -35,15 +37,20 @@ class Plugin implements EpgProcessorPluginInterface, HookablePluginInterface, Pl
         require_once __DIR__.'/Services/PreservedPrimaryQuery.php';
     }
 
-    public function playlistQueryNames(): array
+    public function handleApiRequest(string $endpoint, array $payload, PluginApiRequestContext $context): array
     {
-        return ['preserved_primary_v1'];
-    }
+        if ($endpoint !== 'preserved_primary_v1') {
+            throw new \InvalidArgumentException('Unknown API endpoint.');
+        }
+        if (! (new PreservedPrimaryRepository)->supported()) {
+            throw new \RuntimeException('Primary protection schema is unavailable.');
+        }
+        // The host only accepts lists of strings. Anything that is not a plain ID stays a string and is rejected.
+        $payload['stream_ids'] = array_map(
+            fn (mixed $id): mixed => is_string($id) && preg_match('/^[1-9][0-9]{0,17}$/D', $id) === 1 ? (int) $id : $id,
+            $payload['stream_ids'] ?? []
+        );
 
-    public function queryForPlaylist(string $query, array $payload, object $context): array
-    {
-        if ($query !== 'preserved_primary_v1') { abort(404); }
-        if (! (new PreservedPrimaryRepository)->supported()) { abort(404, 'Primary protection schema is unavailable.'); }
         return (new \AppLocalPlugins\EpgEnricher\Services\PreservedPrimaryQuery)->execute($payload, $context);
     }
 

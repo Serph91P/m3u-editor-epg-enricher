@@ -17,6 +17,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 function primaryProgramme(array $changes = []): array
 {
@@ -85,4 +86,16 @@ function primarySeed(Epg $epg, array $programmes): void
         $store->insert($programme['channel'], $start->format('Y-m-d'), $start->timestamp, $stop->timestamp, $programme);
     }
     $store->finish();
+}
+
+/** Calls the endpoint the way an external guide client does. */
+function primaryApi(array $fixture, array $payload, array $login = [], string $endpoint = 'preserved_primary_v1'): TestResponse
+{
+    $login += $fixture['body'];
+    if (is_array($payload['stream_ids'] ?? null)) {
+        $payload['stream_ids'] = array_map(strval(...), $payload['stream_ids']);
+    }
+
+    return test()->postJson('/api/plugins/epg-enricher/'.$endpoint, ['payload' => $payload],
+        ['Authorization' => 'Basic '.base64_encode($login['username'].':'.$login['password'])]);
 }

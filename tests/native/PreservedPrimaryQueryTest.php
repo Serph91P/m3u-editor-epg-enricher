@@ -43,7 +43,7 @@ it('serves exact immutable full paging and rejects reused changed foreign or exp
     while (true) {
         expect($page['snapshot_id'])->toBe($snapshot)->and($page['total'])->toBe(601);
         expect(count($page['entries']))->toBeLessThanOrEqual(256);
-        expect(strlen(json_encode(['api_version' => 1, 'plugin_id' => 'epg-enricher', 'query' => 'preserved_primary_v1', 'data' => $page])))->toBeLessThanOrEqual(524288);
+        expect(strlen(json_encode(['api_version' => 1, 'plugin_id' => 'epg-enricher', 'endpoint' => 'preserved_primary_v1', 'data' => $page])))->toBeLessThanOrEqual(524288);
         $rows = [...$rows, ...$page['entries']];
         $pages++;
         if ($page['next_cursor'] === null) {

@@ -24,7 +24,7 @@ function primaryHttpFixture(): array
     $f['plugin'] = $plugin->fresh();
     $auth = PlaylistAuth::create(['name' => 'Synthetic', 'username' => 'synthetic-export', 'password' => 'synthetic-password', 'enabled' => true, 'user_id' => $f['user']->id]);
     $auth->assignTo($f['playlist']);
-    $f['body'] = ['username' => $auth->username, 'password' => 'synthetic-password', 'action' => 'plugin_query', 'plugin_id' => 'epg-enricher', 'query' => 'preserved_primary_v1'];
+    $f['body'] = ['username' => $auth->username, 'password' => 'synthetic-password'];
 
     return $f;
 }
@@ -35,8 +35,8 @@ it('runs the real authenticated controller manager enricher chain and exports th
     Bus::fake();
     $beforeRuns = PluginRun::count();
     $payload = primaryPayload($f);
-    $response = $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk();
-    $response->assertJsonPath('api_version', 1)->assertJsonPath('plugin_id', 'epg-enricher')->assertJsonPath('query', 'preserved_primary_v1')->assertJsonPath('data.total', 1);
+    $response = primaryApi($f, $payload)->assertOk();
+    $response->assertJsonPath('api_version', 1)->assertJsonPath('plugin_id', 'epg-enricher')->assertJsonPath('endpoint', 'preserved_primary_v1')->assertJsonPath('data.total', 1);
     $row = $response->json('data.entries.0');
     $xml = gzdecode($this->get('/'.$f['playlist']->uuid.'/epg.xml.gz')->assertOk()->streamedContent());
     $doc = new DOMDocument;
@@ -48,7 +48,7 @@ it('runs the real authenticated controller manager enricher chain and exports th
     expect(str_contains($xml, 'm3ue-preserved-primary'))->toBeFalse();
     $json = $this->getJson('/player_api.php?'.http_build_query(['username' => 'synthetic-export', 'password' => 'synthetic-password', 'action' => 'get_simple_data_table', 'stream_id' => $f['channel']->id]))->assertOk()->json('epg_listings.0');
     $payload['format'] = 'json';
-    $jsonResponse = $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk();
+    $jsonResponse = primaryApi($f, $payload)->assertOk();
     expect($jsonResponse->json('data.entries.0.guide.primary_icon_url'))->toBeNull();
     expect($jsonResponse->json('data.entries.0.subtitle'))->toBeNull();
     expect($json)->not->toHaveKey('preserved_primary_url')->not->toHaveKey('icon')->not->toHaveKey('subtitle');
@@ -66,19 +66,23 @@ it('runs the real authenticated controller manager enricher chain and exports th
     }
 });
 
-it('enforces actual query allowlist disabled and current overwrite or stale protection boundaries', function () {
+it('enforces the declared endpoint disabled and current overwrite or stale protection boundaries', function () {
     $f = primaryHttpFixture();
     $payload = primaryPayload($f);
-    $body = $f['body'] + ['payload' => json_encode($payload)];
-    $this->post('/player_api.php', array_replace($body, ['query' => 'health_check']))->assertNotFound();
-    $this->post('/player_api.php', array_replace($body, ['password' => 'invalid']))->assertUnauthorized();
-    $this->post('/player_api.php', array_replace($body, ['payload' => json_encode(array_replace($payload, ['stream_ids' => [1, 1]]))]))->assertStatus(422);
+    primaryApi($f, $payload, endpoint: 'health_check')->assertNotFound();
+    primaryApi($f, $payload, ['password' => 'invalid'])->assertUnauthorized();
+    foreach ([['1', '1'], ['0'], ['01'], ['1.5'], ['-1'], ['x'], ['99999999999999999999'], [], null] as $ids) {
+        primaryApi($f, array_replace($payload, ['stream_ids' => $ids]))->assertStatus(422);
+    }
+    primaryApi($f, array_replace($payload, ['format' => 'csv']))->assertStatus(422);
+    primaryApi($f, array_replace($payload, ['cursor' => 'bad']))->assertStatus(422);
+    primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 1);
     $f['plugin']->update(['settings' => ['overwrite_existing' => true]]);
-    $this->post('/player_api.php', $body)->assertOk()->assertJsonPath('data.total', 0);
+    primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 0);
     $f['plugin']->update(['settings' => []]);
     primarySeed($f['epg'], [primaryProgramme(['icon' => 'https://example.invalid/changed.jpg'])]);
-    $this->post('/player_api.php', $body)->assertOk()->assertJsonPath('data.total', 0);
+    primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 0);
     $f['plugin']->update(['enabled' => false]);
-    $this->post('/player_api.php', $body)->assertForbidden();
+    primaryApi($f, $payload)->assertForbidden();
     Http::assertNothingSent();
 });

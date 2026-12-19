@@ -4,7 +4,7 @@ namespace {
     function app(string $class): object { return $GLOBALS['outputServices'][$class] ?? throw new \RuntimeException("Missing service {$class}"); }
     function storage_path(string $path = ''): string { return sys_get_temp_dir().'/epg-enricher-output'; }
 }
-namespace App\Plugins\Contracts { interface EpgProcessorPluginInterface {} interface HookablePluginInterface {} interface PluginSelectOptionsProviderInterface { public function selectOptions(string $provider, \App\Plugins\Support\PluginSelectOptionsContext $context): array; } }
+namespace App\Plugins\Contracts { interface ApiEndpointPluginInterface {} interface EpgProcessorPluginInterface {} interface HookablePluginInterface {} interface PluginSelectOptionsProviderInterface { public function selectOptions(string $provider, \App\Plugins\Support\PluginSelectOptionsContext $context): array; } }
 namespace App\Plugins\Support {
     class PluginSelectOptionsContext {}
     class PluginActionResult { public function __construct(public readonly string $status, public readonly bool $success, public readonly string $summary, public readonly array $data = []) {} public static function success(string $s, array $d = []): self { return new self('completed', true, $s, $d); } public static function failure(string $s, array $d = []): self { return new self('failed', false, $s, $d); } public static function cancelled(string $s, array $d = []): self { return new self('cancelled', false, $s, $d); } }

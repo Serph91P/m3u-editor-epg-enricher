@@ -40,7 +40,7 @@ it('builds a complete seven day HTTP snapshot with a channel bounded SQL budget'
         $sql[] = $event->sql;
     });
     $began = microtime(true);
-    $page = $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk()->json('data');
+    $page = primaryApi($f, $payload)->assertOk()->json('data');
     $firstSeconds = microtime(true) - $began;
     $firstSql = count($sql);
     $ledgerSql = count(array_filter($sql, fn ($query) => str_contains($query, Repository::TABLE)));
@@ -54,7 +54,7 @@ it('builds a complete seven day HTTP snapshot with a channel bounded SQL budget'
         $pages++;
         $cursor = $page['next_cursor'];
         if ($cursor !== null) {
-            $page = $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload + ['cursor' => $cursor])])->assertOk()->json('data');
+            $page = primaryApi($f, $payload + ['cursor' => $cursor])->assertOk()->json('data');
         }
     } while ($cursor !== null);
     $seen = [];
@@ -73,6 +73,6 @@ it('builds a complete seven day HTTP snapshot with a channel bounded SQL budget'
     // At most two schema checks plus one schema/read pair per channel, for either programme count.
     expect($ledgerSql)->toBeLessThanOrEqual(202)->and($firstSql)->toBeLessThanOrEqual(600);
     DB::table(Repository::TABLE)->delete();
-    $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk()->assertJsonPath('data.total', 0);
+    primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 0);
     Http::assertNothingSent();
 })->with([[1, 'xmltv'], [120, 'xmltv'], [1, 'json'], [120, 'json']]);

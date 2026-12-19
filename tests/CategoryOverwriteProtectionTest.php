@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Plugins\Contracts {
+    interface ApiEndpointPluginInterface {}
     interface EpgProcessorPluginInterface {}
     interface HookablePluginInterface {}
     interface PluginSelectOptionsProviderInterface

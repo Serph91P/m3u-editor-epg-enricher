@@ -3,6 +3,7 @@
 use AppLocalPlugins\EpgEnricher\Plugin;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -38,6 +39,8 @@ abstract class EnricherNativeTestCase extends TestCase
             $app['config']->set('queue.default', 'sync');
         });
         $app->make(Kernel::class)->bootstrap();
+        // The host throttles through Redis; keep the same limit on the array cache instead.
+        $app['router']->aliasMiddleware('throttle', ThrottleRequests::class);
         $app['config']->set('database.connections.jobs', $app['config']->get('database.connections.sqlite_testing'));
         $app['config']->set('settings.cache.enabled', false);
         $app['config']->set('plugins.directories', [$scratch.'/plugins']);

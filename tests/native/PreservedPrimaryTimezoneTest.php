@@ -47,7 +47,7 @@ it('projects real imported local cache buckets into the exact shifted XMLTV and 
         expect((int) $json[0]['stop_timestamp'])->toBe($stop);
         foreach (['xmltv', 'json'] as $format) {
             $payload = ['stream_ids' => [$f['channel']->id], 'start_timestamp' => $start, 'stop_timestamp' => $stop, 'format' => $format];
-            $response = $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk();
+            $response = primaryApi($f, $payload)->assertOk();
             $response->assertJsonPath('data.total', 1);
             $rows = $response->json('data.entries');
             expect($rows)->toHaveCount(1);
@@ -57,7 +57,7 @@ it('projects real imported local cache buckets into the exact shifted XMLTV and 
             expect($rows[0]['guide']['primary_icon_url'])->toBe($format === 'xmltv' ? $xpath->evaluate('string(//programme/icon[1]/@src)') : null);
             // Reading a whole local bucket must not bypass the exact wire window filter.
             $payload['start_timestamp'] = $start + 1;
-            $this->post('/player_api.php', $f['body'] + ['payload' => json_encode($payload)])->assertOk()->assertJsonPath('data.total', 0);
+            primaryApi($f, $payload)->assertOk()->assertJsonPath('data.total', 0);
         }
         Http::assertNothingSent();
     } finally {

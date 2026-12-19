@@ -21,12 +21,13 @@ it('installs the real ZIP through the native archive pipeline and loads all serv
     $manager->approveInstallReview($review, true);
     $plugin = $manager->findPluginById('epg-enricher');
     expect($plugin->installation_status)->toBe('installed');
+    expect($plugin->exposesApiEndpoints())->toBeTrue()->and($plugin->getApiEndpointDefinition('preserved_primary_v1'))->not->toBeNull();
     expect(Schema::hasTable('plugin_epg_enricher_preserved_primary'))->toBeTrue();
     $source = <<<'PHP'
 require $argv[1].'/vendor/autoload.php';
 require $argv[2].'/Plugin.php';
 $plugin = new \AppLocalPlugins\EpgEnricher\Plugin;
-if ($plugin->playlistQueryNames() !== ['preserved_primary_v1']) { exit(3); }
+if (! $plugin instanceof \App\Plugins\Contracts\ApiEndpointPluginInterface) { exit(3); }
 foreach (['IdentityTmdbService', 'PreservedPrimaryKey', 'PreservedPrimaryRepository', 'PreservedPrimaryProjection', 'PreservedPrimaryQuery'] as $name) {
     $file = (new ReflectionClass('AppLocalPlugins\\EpgEnricher\\Services\\'.$name))->getFileName();
     if (! str_starts_with($file, $argv[2].'/Services/')) { exit(4); }

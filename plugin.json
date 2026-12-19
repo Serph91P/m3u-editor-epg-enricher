@@ -9,7 +9,8 @@
   "class": "AppLocalPlugins\\EpgEnricher\\Plugin",
   "capabilities": [
     "epg_processor",
-    "epg_cache_enrichment"
+    "epg_cache_enrichment",
+    "api_endpoints"
   ],
   "hooks": [
     "epg.cache.generated"
@@ -22,7 +23,22 @@
     "filesystem_write",
     "network_egress",
     "hook_subscriptions",
-    "queue_jobs"
+    "queue_jobs",
+    "api_endpoints"
+  ],
+  "api_endpoints": [
+    {
+      "id": "preserved_primary_v1",
+      "label": "Preserved primary images",
+      "description": "Read-only. Lists the programmes of the signed-in playlist whose existing primary image the Enricher keeps. Makes no provider request and changes nothing.",
+      "fields": [
+        {"id": "stream_ids", "type": "tags", "label": "Stream IDs (1 to 100)", "required": true},
+        {"id": "start_timestamp", "type": "number", "label": "Window start (UNIX time)", "required": true},
+        {"id": "stop_timestamp", "type": "number", "label": "Window stop (UNIX time, at most 14 days later)", "required": true},
+        {"id": "format", "type": "select", "label": "Guide format", "required": true, "options": {"xmltv": "XMLTV", "json": "JSON"}},
+        {"id": "cursor", "type": "text", "label": "Cursor of the next page"}
+      ]
+    }
   ],
   "schema": {
     "tables": [{

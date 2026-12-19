@@ -20,4 +20,4 @@ export DB_CONNECTION=sqlite_testing DB_DATABASE=:memory: DB_URL= LOG_CHANNEL=nul
 export TELESCOPE_ENABLED=false PULSE_ENABLED=false BCRYPT_ROUNDS=4 MAIL_MAILER=array BROADCAST_CONNECTION=null
 relative=$(realpath --relative-to="$host" "$root/tests/native")
 cd "$host"
-php vendor/bin/pest --test-directory="$relative" --configuration="$root/tests/native/phpunit.xml" --fail-on-empty-test-suite --fail-on-skipped --fail-on-warning --do-not-cache-result "$@"
+php vendor/bin/pest --test-directory="$relative" --configuration="$root/tests/native/phpunit.xml" --fail-on-empty-test-suite --fail-on-skipped --fail-on-warning --do-not-record-test-run-history "$@"
