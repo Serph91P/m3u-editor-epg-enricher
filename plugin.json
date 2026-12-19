@@ -9,19 +9,55 @@
   "class": "AppLocalPlugins\\EpgEnricher\\Plugin",
   "capabilities": [
     "epg_processor",
-    "epg_cache_enrichment"
+    "epg_cache_enrichment",
+    "api_endpoints"
   ],
   "hooks": [
     "epg.cache.generated"
   ],
   "permissions": [
     "db_read",
+    "db_write",
+    "schema_manage",
     "filesystem_read",
     "filesystem_write",
     "network_egress",
     "hook_subscriptions",
-    "queue_jobs"
+    "queue_jobs",
+    "api_endpoints"
   ],
+  "api_endpoints": [
+    {
+      "id": "preserved_primary_v1",
+      "label": "Preserved primary images",
+      "description": "Read-only. Lists the programmes of the signed-in playlist whose existing primary image the Enricher keeps. Makes no provider request and changes nothing.",
+      "fields": [
+        {"id": "stream_ids", "type": "tags", "label": "Stream IDs (1 to 100)", "required": true},
+        {"id": "start_timestamp", "type": "number", "label": "Window start (UNIX time)", "required": true},
+        {"id": "stop_timestamp", "type": "number", "label": "Window stop (UNIX time, at most 14 days later)", "required": true},
+        {"id": "format", "type": "select", "label": "Guide format", "required": true, "options": {"xmltv": "XMLTV", "json": "JSON"}},
+        {"id": "cursor", "type": "text", "label": "Cursor of the next page"}
+      ]
+    }
+  ],
+  "schema": {
+    "tables": [{
+      "name": "plugin_epg_enricher_preserved_primary",
+      "columns": [
+        {"name": "id", "type": "id"},
+        {"name": "epg_id", "type": "bigInteger"},
+        {"name": "programme_key", "type": "string", "length": 64},
+        {"name": "identity_hash", "type": "string", "length": 64},
+        {"name": "url", "type": "text"},
+        {"name": "stop_timestamp", "type": "bigInteger"},
+        {"type": "timestamps"}
+      ],
+      "indexes": [
+        {"name": "epg_enricher_primary_slot_unique", "type": "unique", "columns": ["epg_id", "programme_key"]},
+        {"name": "epg_enricher_primary_stop_index", "columns": ["stop_timestamp"]}
+      ]
+    }]
+  },
   "settings": [
     {
       "id": "tmdb_config",
@@ -199,7 +235,7 @@
     "directories": [
       "plugin-data/epg-enricher"
     ],
-    "tables": [],
+    "tables": ["plugin_epg_enricher_preserved_primary"],
     "files": [
       "plugin-data/epg-enricher/tmdb-season-cache.json"
     ],
