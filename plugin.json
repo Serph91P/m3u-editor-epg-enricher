@@ -1,7 +1,7 @@
 {
   "id": "epg-enricher",
   "name": "EPG Enricher",
-  "version": "1.13.14",
+  "version": "1.14.0",
   "api_version": "1.0.0",
   "description": "Enriches EPG programme data with TMDB artwork (posters, backdrops), genres and descriptions. Only processes channels that are mapped in your playlists, complementing existing Schedules Direct / Gracenote metadata where data is missing.",
   "repository": "Serph91P/m3u-editor-epg-enricher",
@@ -32,31 +32,95 @@
       "label": "Preserved primary images",
       "description": "Read-only. Lists the programmes of the signed-in playlist whose existing primary image the Enricher keeps. Makes no provider request and changes nothing.",
       "fields": [
-        {"id": "stream_ids", "type": "tags", "label": "Stream IDs (1 to 100)", "required": true},
-        {"id": "start_timestamp", "type": "number", "label": "Window start (UNIX time)", "required": true},
-        {"id": "stop_timestamp", "type": "number", "label": "Window stop (UNIX time, at most 14 days later)", "required": true},
-        {"id": "format", "type": "select", "label": "Guide format", "required": true, "options": {"xmltv": "XMLTV", "json": "JSON"}},
-        {"id": "cursor", "type": "text", "label": "Cursor of the next page"}
+        {
+          "id": "stream_ids",
+          "type": "tags",
+          "label": "Stream IDs (1 to 100)",
+          "required": true
+        },
+        {
+          "id": "start_timestamp",
+          "type": "number",
+          "label": "Window start (UNIX time)",
+          "required": true
+        },
+        {
+          "id": "stop_timestamp",
+          "type": "number",
+          "label": "Window stop (UNIX time, at most 14 days later)",
+          "required": true
+        },
+        {
+          "id": "format",
+          "type": "select",
+          "label": "Guide format",
+          "required": true,
+          "options": {
+            "xmltv": "XMLTV",
+            "json": "JSON"
+          }
+        },
+        {
+          "id": "cursor",
+          "type": "text",
+          "label": "Cursor of the next page"
+        }
       ]
     }
   ],
   "schema": {
-    "tables": [{
-      "name": "plugin_epg_enricher_preserved_primary",
-      "columns": [
-        {"name": "id", "type": "id"},
-        {"name": "epg_id", "type": "bigInteger"},
-        {"name": "programme_key", "type": "string", "length": 64},
-        {"name": "identity_hash", "type": "string", "length": 64},
-        {"name": "url", "type": "text"},
-        {"name": "stop_timestamp", "type": "bigInteger"},
-        {"type": "timestamps"}
-      ],
-      "indexes": [
-        {"name": "epg_enricher_primary_slot_unique", "type": "unique", "columns": ["epg_id", "programme_key"]},
-        {"name": "epg_enricher_primary_stop_index", "columns": ["stop_timestamp"]}
-      ]
-    }]
+    "tables": [
+      {
+        "name": "plugin_epg_enricher_preserved_primary",
+        "columns": [
+          {
+            "name": "id",
+            "type": "id"
+          },
+          {
+            "name": "epg_id",
+            "type": "bigInteger"
+          },
+          {
+            "name": "programme_key",
+            "type": "string",
+            "length": 64
+          },
+          {
+            "name": "identity_hash",
+            "type": "string",
+            "length": 64
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "stop_timestamp",
+            "type": "bigInteger"
+          },
+          {
+            "type": "timestamps"
+          }
+        ],
+        "indexes": [
+          {
+            "name": "epg_enricher_primary_slot_unique",
+            "type": "unique",
+            "columns": [
+              "epg_id",
+              "programme_key"
+            ]
+          },
+          {
+            "name": "epg_enricher_primary_stop_index",
+            "columns": [
+              "stop_timestamp"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "settings": [
     {
@@ -235,7 +299,9 @@
     "directories": [
       "plugin-data/epg-enricher"
     ],
-    "tables": ["plugin_epg_enricher_preserved_primary"],
+    "tables": [
+      "plugin_epg_enricher_preserved_primary"
+    ],
     "files": [
       "plugin-data/epg-enricher/tmdb-season-cache.json"
     ],
