@@ -2,6 +2,8 @@
 
 Enriches EPG programme data with artwork, genres and descriptions from TMDB. Only processes channels that are actually mapped in your playlists, complementing existing Schedules Direct / Gracenote metadata where data is missing.
 
+For the Rust rewrite (`v1.0.0-alpha.11`), use the [local JS API 2.1 package and instructions](rust/README.md). The PHP package and the documentation below are for the PHP host.
+
 ## Features
 
 - **Playlist-scoped** - Only enriches channels mapped in your playlists, not the entire EPG source

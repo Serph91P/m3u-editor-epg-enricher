@@ -1,0 +1,55 @@
+{
+  "id": "epg-enricher",
+  "name": "EPG Enricher",
+  "version": "1.14.0",
+  "api_version": "2.1.0",
+  "description": "Enrich mapped EPG programmes with TMDB artwork, genres and descriptions. The PHP preserved-primary HTTP endpoint is not available on this host.",
+  "repository": "Serph91P/m3u-editor-epg-enricher",
+  "entrypoint": "plugin.js",
+  "capabilities": ["epg_processor", "epg_cache_enrichment"],
+  "hooks": ["epg.cache.generated"],
+  "permissions": ["db_read", "db_write", "plugin_state", "tmdb", "hook_subscriptions", "queue_jobs"],
+  "settings": [
+    {
+      "id": "tmdb_config", "type": "section", "label": "TMDB Configuration", "collapsible": true, "collapsed": true,
+      "fields": [
+        {"id":"enrich_from_tmdb","type":"boolean","label":"Enrich programmes with TMDB data","default":true},
+        {"id":"tmdb_language","type":"text","label":"TMDB search language","default":"","helper_text":"Leave empty to use Settings > Integrations. Example: de-DE."},
+        {"id":"overwrite_existing","type":"boolean","label":"Overwrite existing metadata","default":false,"helper_text":"Replace existing programme text and validated artwork when a match supplies those fields."},
+        {"id":"replace_existing_artwork","type":"boolean","label":"Replace existing artwork","default":false,"helper_text":"Replace validated artwork roles without overwriting existing text."}
+      ]
+    },
+    {
+      "id": "enrichment_options", "type": "section", "label": "Enrichment Options", "collapsible": true, "collapsed": true,
+      "fields": [
+        {"id":"enrich_categories","type":"boolean","label":"Enrich missing categories/genres","default":true},
+        {"id":"enrich_descriptions","type":"boolean","label":"Enrich missing descriptions","default":true},
+        {"id":"enrich_episode_details","type":"boolean","label":"Use episode-level details for TV series","default":true},
+        {"id":"enrich_posters","type":"boolean","label":"Enrich programme posters","default":true},
+        {"id":"enrich_backdrops","type":"boolean","label":"Enrich backdrop images","default":true}
+      ]
+    },
+    {
+      "id": "genre_detection", "type": "section", "label": "Genre & Detection", "collapsible": true, "collapsed": true,
+      "fields": [
+        {"id":"map_genres_to_epg_categories","type":"boolean","label":"Map genres to Emby compatible EPG categories","default":false},
+        {"id":"map_genres_to_kodi_guide_genres","type":"boolean","label":"Map genres to Kodi guide color genres","default":false,"helper_text":"Detailed Kodi genres take precedence over the Emby categories."},
+        {"id":"keyword_category_detection","type":"boolean","label":"Detect categories from title keywords","default":true,"helper_text":"Active with the Emby or Kodi mapper; independent of TMDB availability."}
+      ]
+    },
+    {
+      "id": "automation", "type": "section", "label": "Automation", "collapsible": true, "collapsed": true,
+      "fields": [
+        {"id":"auto_run_on_cache","type":"boolean","label":"Auto-run after EPG cache generation","default":true},
+        {"id":"auto_run_playlists","type":"model_select","model":"App\\Models\\Playlist","label":"Limit auto-run to these playlists","multiple":true,"required":false,"helper_text":"Leave empty for all related playlists. Only enabled channels mapped to an owned EPG are enriched."}
+      ]
+    }
+  ],
+  "actions": [
+    {"id":"enrich_epg","label":"Enrich EPG","icon":"heroicon-o-sparkles","requires_confirmation":true,"fields":[
+      {"id":"playlist_id","type":"model_select","model":"App\\Models\\Playlist","label":"Playlist","required":true}
+    ]},
+    {"id":"health_check","label":"Health Check","icon":"heroicon-o-heart","dry_run":true,"fields":[]},
+    {"id":"clear_state","label":"Clear Enrichment Cache","icon":"heroicon-o-trash","requires_confirmation":true,"fields":[]}
+  ]
+}
